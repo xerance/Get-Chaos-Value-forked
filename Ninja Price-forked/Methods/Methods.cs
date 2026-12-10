@@ -297,11 +297,8 @@ public partial class Main
         try
         {
             item.PriceData.ChangeSparkline7Days = [];
-            if(item.BaseName.Contains("Rogue's Marker"))
-            {
-                item.PriceData.MinChaosValue = 0;
-            }
-            else if (!Settings.ValuationDisablingSettings.IsValuationDisabled(item.ItemType))
+
+            if (!Settings.ValuationDisablingSettings.IsValuationDisabled(item.ItemType))
             {
                 switch (item.ItemType) // easier to get data for each item type and handle logic based on that
                 {
@@ -503,6 +500,16 @@ public partial class Main
 
                         break;
                     }
+                    case ItemTypes.Corpse:
+                        var corpseSearch = (CollectedData.Corpses.Lines ?? []).Find(x => x.Name == item.BaseName);
+                        if (corpseSearch != null)
+                        {
+                            item.PriceData.MinChaosValue = corpseSearch.ChaosValue ?? 0;
+                            SetPriceChangeData(item.PriceData, corpseSearch.Sparkline?.TotalChange, corpseSearch.Sparkline?.Data);
+                            item.PriceData.DetailsId = corpseSearch.DetailsId;
+                        }
+
+                        break;
                     case ItemTypes.SkillGem:
                         var displayText = !string.IsNullOrEmpty(item.GemName) ? item.GemName : item.BaseName;
                         var fittingGems = CollectedData.SkillGems.Lines
