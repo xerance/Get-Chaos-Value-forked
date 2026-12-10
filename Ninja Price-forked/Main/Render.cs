@@ -710,8 +710,15 @@ public partial class Main
     private void DrawWorthWidget(double chaosValue, Vector2 pos, int significantDigits, Color textColor, bool drawBackground, List<CustomItem> topValueItems) => DrawWorthWidget("", false, chaosValue, pos, significantDigits, textColor, drawBackground, topValueItems);
     private void DrawWorthWidget(string initialString, bool indent, double chaosValue, Vector2 pos, int significantDigits, Color textColor, bool drawBackground, List<CustomItem> topValueItems)
     {
+        // Fork change: FormatNumber's "significant digits" are really decimal places, and the
+        // same setting was used for both lines. At the default of 0 that is fine for chaos but
+        // rounds the divine figure to a whole orb, so 190c at 246c/div read as "Divine: 1".
+        // Small divine totals now always get two decimals.
+        var divineValue = chaosValue / DivinePrice;
+        var divineDigits = Math.Abs(divineValue) < 100 ? Math.Max(significantDigits, 2) : significantDigits;
+
         var text = $"{initialString}{(indent ? "\t" : "")}Chaos: {chaosValue.FormatNumber(significantDigits)}\n" +
-                   $"{(indent ? "\t" : "")}Divine: {(chaosValue / DivinePrice).FormatNumber(significantDigits)}";
+                   $"{(indent ? "\t" : "")}Divine: {divineValue.FormatNumber(divineDigits)}";
         if (topValueItems.Count > 0)
         {
             var maxChaosValueLength = topValueItems.Max(x => x.PriceData.MinChaosValue.FormatNumber(2, forceDecimals: true).Length);
