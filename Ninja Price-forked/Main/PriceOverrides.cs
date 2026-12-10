@@ -199,15 +199,38 @@ public partial class Main
         }
     }
 
+    // DivinePrice throws when the Divine Orb line has not been fetched yet, which would take
+    // the whole settings window down, so the panel asks through this.
+    private bool TryGetDivinePrice(out double chaosPerDivine)
+    {
+        try
+        {
+            chaosPerDivine = DivinePrice;
+            return chaosPerDivine > 0;
+        }
+        catch
+        {
+            chaosPerDivine = 0;
+            return false;
+        }
+    }
+
     private void DrawPriceOverrideSettings()
     {
         // Note: the nuint buffer sizes below are the Hexa.NET.ImGui signature, which is what
         // the HUD ships. ImGui.NET takes a uint there instead.
         ImGui.Separator();
-        ImGui.BeginChild("##NinjaPricePriceOverrides", new Vector2(ImGui.GetContentRegionAvail().X, 230f));
 
-        ImGui.Text("Manual Price Overrides");
+        // A tree node rather than a fixed-height child, so this folds away like the settings
+        // submenus above it.
+        if (!ImGui.TreeNode("Manual Price Overrides"))
+            return;
+
         ImGui.Text($"Status: {_priceOverrideStatus}{(_priceOverridesDirty ? "  (unsaved changes)" : "")}");
+        ImGui.Text(TryGetDivinePrice(out var chaosPerDivine)
+            ? $"Current rate: 1 Divine Orb = {chaosPerDivine.ToString("0.##", CultureInfo.InvariantCulture)}c" +
+              $"   (1c = {(1d / chaosPerDivine).ToString("0.####", CultureInfo.InvariantCulture)}d)"
+            : "Current rate: Divine Orb price not loaded yet");
         ImGui.Text("Key = poe.ninja DetailsId, unique name or base name. Value is chaos per single item.");
 
         if (ImGui.Button("Add Row"))
@@ -259,7 +282,10 @@ public partial class Main
             : $"Last hovered: {lastHoveredKey} at {lastHoveredUnitValue.ToString("0.##", CultureInfo.InvariantCulture)}c each");
 
         ImGui.Separator();
-        ImGui.BeginChild("##NinjaPricePriceOverrideRows", ImGui.GetContentRegionAvail());
+        // Inside a tree node there is no fixed height to fill, so size the scrolling row area
+        // from the row count instead of swallowing the rest of the settings window.
+        var rowsHeight = Math.Clamp(_priceOverrideRows.Count * ImGui.GetFrameHeightWithSpacing() + 8f, 40f, 300f);
+        ImGui.BeginChild("##NinjaPricePriceOverrideRows", new Vector2(ImGui.GetContentRegionAvail().X, rowsHeight));
 
         var keyWidth = Math.Max(160f, ImGui.GetContentRegionAvail().X - 190f);
         PriceOverrideRow rowToRemove = null;
@@ -299,6 +325,6 @@ public partial class Main
         }
 
         ImGui.EndChild();
-        ImGui.EndChild();
+        ImGui.TreePop();
     }
 }
